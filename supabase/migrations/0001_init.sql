@@ -38,24 +38,24 @@ create table public.salespersons (
 );
 
 -- Helpers used by RLS and functions
-create or replace function public.current_role()
+create or replace function public.app_role()
 returns public.user_role language sql stable security definer set search_path = public as $$
   select role from public.profiles where id = auth.uid() and active
 $$;
 
-create or replace function public.current_location()
+create or replace function public.app_location()
 returns uuid language sql stable security definer set search_path = public as $$
   select location_id from public.profiles where id = auth.uid() and active
 $$;
 
 create or replace function public.is_manager()
 returns boolean language sql stable as $$
-  select public.current_role() in ('owner', 'store_manager', 'dept_manager')
+  select public.app_role() in ('owner', 'store_manager', 'dept_manager')
 $$;
 
 create or replace function public.can_see_cost()
 returns boolean language sql stable as $$
-  select public.current_role() in ('owner', 'store_manager', 'warehouse')
+  select public.app_role() in ('owner', 'store_manager', 'warehouse')
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -297,7 +297,7 @@ create or replace function public.create_purchase_order(p_supplier_id uuid, p_li
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid; l jsonb;
 begin
-  if public.current_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
+  if public.app_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
   if jsonb_array_length(coalesce(p_lines, '[]')) = 0 then raise exception 'a PO needs at least one line'; end if;
   insert into public.purchase_orders (po_no, supplier_id, expected_on, notes, created_by)
   values (public.next_doc_no('po', 'PO'), p_supplier_id, p_expected_on, p_notes, auth.uid())
@@ -314,7 +314,7 @@ create or replace function public.create_grn(p_po_id uuid, p_location_id uuid, p
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid; l jsonb;
 begin
-  if public.current_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
+  if public.app_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
   if (select status from public.purchase_orders where id = p_po_id) in ('closed', 'cancelled') then raise exception 'PO is closed'; end if;
   insert into public.grns (grn_no, po_id, location_id, supplier_bill_no, supplier_bill_date, supplier_bill_amount, notes, received_by)
   values (public.next_doc_no('grn', 'GRN'), p_po_id, p_location_id, p_bill_no, p_bill_date, p_bill_amount, p_notes, auth.uid())
@@ -332,7 +332,7 @@ create or replace function public.confirm_grn(p_grn_id uuid, p_close_po boolean 
 returns void language plpgsql security definer set search_path = public as $$
 declare g record; l record; v_total int; v_recv int;
 begin
-  if public.current_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
+  if public.app_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
   select * into g from public.grns where id = p_grn_id for update;
   if g.status <> 'draft' then raise exception 'GRN already confirmed'; end if;
   for l in select * from public.grn_lines where grn_id = p_grn_id loop
@@ -355,7 +355,7 @@ create or replace function public.post_opening_stock(p_location_id uuid, p_lines
 returns int language plpgsql security definer set search_path = public as $$
 declare l jsonb; n int := 0;
 begin
-  if public.current_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
+  if public.app_role() not in ('owner', 'store_manager', 'warehouse') then raise exception 'not allowed'; end if;
   for l in select * from jsonb_array_elements(p_lines) loop
     insert into public.stock_ledger (sku_id, location_id, qty, reason, unit_cost, note, created_by)
     values ((l->>'sku_id')::uuid, p_location_id, (l->>'qty')::int, 'opening', (l->>'unit_cost')::numeric, p_note, auth.uid());
@@ -403,7 +403,7 @@ create table public.stock_transfer_lines (
   id            uuid primary key default gen_random_uuid(),
   transfer_id   uuid not null references public.stock_transfers (id) on delete cascade,
   sku_id        uuid not null references public.skus (id),
-  qty_sent      int not null check (qty_sent > 0),
+  qty_sent      int not null check (qty_sent >= 0),
   qty_received  int,
   unique (transfer_id, sku_id)
 );
@@ -413,7 +413,7 @@ create or replace function public.send_transfer(p_from uuid, p_to uuid, p_lines 
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid; l jsonb;
 begin
-  if public.current_role() not in ('owner', 'store_manager', 'warehouse', 'dept_manager') then raise exception 'not allowed'; end if;
+  if public.app_role() not in ('owner', 'store_manager', 'warehouse', 'dept_manager') then raise exception 'not allowed'; end if;
   insert into public.stock_transfers (transfer_no, from_location_id, to_location_id, status, notes, sent_by, sent_at)
   values (public.next_doc_no('tr', 'TR'), p_from, p_to, 'in_transit', p_notes, auth.uid(), now())
   returning id into v_id;
@@ -432,7 +432,7 @@ declare t record; l jsonb; v_diff boolean := false; q int;
 begin
   select * into t from public.stock_transfers where id = p_transfer_id for update;
   if t.status <> 'in_transit' then raise exception 'transfer is not in transit'; end if;
-  if public.current_role() not in ('owner', 'store_manager') and public.current_location() is distinct from t.to_location_id then
+  if public.app_role() not in ('owner', 'store_manager') and public.app_location() is distinct from t.to_location_id then
     raise exception 'only the receiving location can accept this transfer';
   end if;
   update public.stock_transfer_lines set qty_received = 0 where transfer_id = p_transfer_id;
@@ -440,8 +440,7 @@ begin
     q := (l->>'qty')::int;
     update public.stock_transfer_lines set qty_received = q where transfer_id = p_transfer_id and sku_id = (l->>'sku_id')::uuid;
     if not found then
-      insert into public.stock_transfer_lines (transfer_id, sku_id, qty_sent, qty_received) values (p_transfer_id, (l->>'sku_id')::uuid, 1, q);
-      update public.stock_transfer_lines set qty_sent = 0 where transfer_id = p_transfer_id and sku_id = (l->>'sku_id')::uuid;
+      insert into public.stock_transfer_lines (transfer_id, sku_id, qty_sent, qty_received) values (p_transfer_id, (l->>'sku_id')::uuid, 0, q);
     end if;
     if q > 0 then
       insert into public.stock_ledger (sku_id, location_id, qty, reason, ref_type, ref_id, created_by)
@@ -456,7 +455,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Views for the app
 -- ---------------------------------------------------------------------------
-create or replace view public.v_stock as
+create or replace view public.v_stock with (security_invoker = true) as
 select b.sku_id, s.barcode, s.colour, s.size, s.mrp,
        case when public.can_see_cost() then s.cost_price end as cost_price,
        a.id as article_id, a.article_no, a.name as article_name, a.brand, a.category, a.footwear_type, a.photo_url,
@@ -466,7 +465,7 @@ join public.skus s on s.id = b.sku_id
 join public.articles a on a.id = s.article_id
 join public.locations l on l.id = b.location_id;
 
-create or replace view public.v_sku_lookup as
+create or replace view public.v_sku_lookup with (security_invoker = true) as
 select s.id as sku_id, s.barcode, s.colour, s.size, s.mrp, a.id as article_id, a.article_no, a.name as article_name, a.brand, a.hsn_code, a.photo_url
 from public.skus s join public.articles a on a.id = s.article_id where s.active and a.active;
 
@@ -497,35 +496,35 @@ create policy read_all on public.size_sets for select to authenticated using (tr
 create policy read_all on public.articles for select to authenticated using (true);
 create policy read_all on public.skus for select to authenticated using (true);
 create policy read_all on public.salespersons for select to authenticated using (true);
-create policy read_profiles on public.profiles for select to authenticated using (id = auth.uid() or public.is_manager() or public.current_role() = 'owner');
+create policy read_profiles on public.profiles for select to authenticated using (id = auth.uid() or public.is_manager() or public.app_role() = 'owner');
 
-create policy owner_all on public.locations for all to authenticated using (public.current_role() = 'owner') with check (public.current_role() = 'owner');
-create policy owner_all on public.profiles for all to authenticated using (public.current_role() = 'owner') with check (public.current_role() = 'owner');
-create policy mgr_all on public.salespersons for all to authenticated using (public.current_role() in ('owner','store_manager')) with check (public.current_role() in ('owner','store_manager'));
-create policy mgr_all on public.size_sets for all to authenticated using (public.current_role() in ('owner','store_manager')) with check (public.current_role() in ('owner','store_manager'));
-create policy mgr_all on public.articles for all to authenticated using (public.current_role() in ('owner','store_manager')) with check (public.current_role() in ('owner','store_manager'));
-create policy mgr_all on public.skus for all to authenticated using (public.current_role() in ('owner','store_manager')) with check (public.current_role() in ('owner','store_manager'));
+create policy owner_all on public.locations for all to authenticated using (public.app_role() = 'owner') with check (public.app_role() = 'owner');
+create policy owner_all on public.profiles for all to authenticated using (public.app_role() = 'owner') with check (public.app_role() = 'owner');
+create policy mgr_all on public.salespersons for all to authenticated using (public.app_role() in ('owner','store_manager')) with check (public.app_role() in ('owner','store_manager'));
+create policy mgr_all on public.size_sets for all to authenticated using (public.app_role() in ('owner','store_manager')) with check (public.app_role() in ('owner','store_manager'));
+create policy mgr_all on public.articles for all to authenticated using (public.app_role() in ('owner','store_manager')) with check (public.app_role() in ('owner','store_manager'));
+create policy mgr_all on public.skus for all to authenticated using (public.app_role() in ('owner','store_manager')) with check (public.app_role() in ('owner','store_manager'));
 
 -- Suppliers and purchasing: warehouse and managers. Billers never see them.
-create policy purchasing_read on public.suppliers for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse','dept_manager'));
-create policy purchasing_write on public.suppliers for all to authenticated using (public.current_role() in ('owner','store_manager','warehouse')) with check (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_read on public.purchase_orders for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_read on public.purchase_order_lines for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_read on public.grns for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_read on public.grn_lines for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_read on public.label_print_runs for select to authenticated using (public.current_role() in ('owner','store_manager','warehouse'));
-create policy purchasing_insert on public.label_print_runs for insert to authenticated with check (public.current_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.suppliers for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse','dept_manager'));
+create policy purchasing_write on public.suppliers for all to authenticated using (public.app_role() in ('owner','store_manager','warehouse')) with check (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.purchase_orders for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.purchase_order_lines for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.grns for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.grn_lines for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_read on public.label_print_runs for select to authenticated using (public.app_role() in ('owner','store_manager','warehouse'));
+create policy purchasing_insert on public.label_print_runs for insert to authenticated with check (public.app_role() in ('owner','store_manager','warehouse'));
 
 -- Stock: billers see their own department only; warehouse sees warehouse; managers see all.
 create policy stock_read on public.stock_balances for select to authenticated
-  using (public.current_role() in ('owner','store_manager') or location_id = public.current_location());
+  using (public.app_role() in ('owner','store_manager') or location_id = public.app_location());
 create policy ledger_read on public.stock_ledger for select to authenticated
-  using (public.current_role() in ('owner','store_manager') or location_id = public.current_location());
+  using (public.app_role() in ('owner','store_manager') or location_id = public.app_location());
 
 create policy transfer_read on public.stock_transfers for select to authenticated
-  using (public.current_role() in ('owner','store_manager') or from_location_id = public.current_location() or to_location_id = public.current_location());
+  using (public.app_role() in ('owner','store_manager') or from_location_id = public.app_location() or to_location_id = public.app_location());
 create policy transfer_lines_read on public.stock_transfer_lines for select to authenticated
-  using (exists (select 1 from public.stock_transfers t where t.id = transfer_id and (public.current_role() in ('owner','store_manager') or t.from_location_id = public.current_location() or t.to_location_id = public.current_location())));
+  using (exists (select 1 from public.stock_transfers t where t.id = transfer_id and (public.app_role() in ('owner','store_manager') or t.from_location_id = public.app_location() or t.to_location_id = public.app_location())));
 
 -- All writes to documents and the ledger go through the security-definer functions above.
 
