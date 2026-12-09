@@ -169,12 +169,12 @@ $$;
 
 create or replace function public.next_doc_no(p_type text, p_prefix text)
 returns text language plpgsql volatile as $$
-declare fy text := public.fy_label(); n int;
+declare v_fy text := public.fy_label(); n int;
 begin
-  insert into public.doc_counters (doc_type, fy, last_no) values (p_type, fy, 1)
+  insert into public.doc_counters (doc_type, fy, last_no) values (p_type, v_fy, 1)
   on conflict (doc_type, fy) do update set last_no = public.doc_counters.last_no + 1
   returning last_no into n;
-  return p_prefix || '/' || fy || '/' || lpad(n::text, 5, '0');
+  return p_prefix || '/' || v_fy || '/' || lpad(n::text, 5, '0');
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -347,7 +347,7 @@ begin
   end loop;
   update public.grns set status = 'confirmed', confirmed_at = now() where id = p_grn_id;
   select sum(qty_ordered), sum(qty_received) into v_total, v_recv from public.purchase_order_lines where po_id = g.po_id;
-  update public.purchase_orders set status = case when p_close_po or v_recv >= v_total then 'closed' else 'partly_received' end where id = g.po_id;
+  update public.purchase_orders set status = (case when p_close_po or v_recv >= v_total then 'closed' else 'partly_received' end)::public.po_status where id = g.po_id;
 end $$;
 
 -- Opening stock: lines = [{sku_id, qty, unit_cost}]
@@ -448,7 +448,7 @@ begin
     end if;
   end loop;
   select exists (select 1 from public.stock_transfer_lines where transfer_id = p_transfer_id and qty_sent <> coalesce(qty_received, 0)) into v_diff;
-  update public.stock_transfers set status = case when v_diff then 'discrepancy' else 'received' end, received_by = auth.uid(), received_at = now()
+  update public.stock_transfers set status = (case when v_diff then 'discrepancy' else 'received' end)::public.transfer_status, received_by = auth.uid(), received_at = now()
   where id = p_transfer_id;
 end $$;
 

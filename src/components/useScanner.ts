@@ -22,6 +22,14 @@ export function useScanner(onScan: (code: string) => void, enabled = true) {
         buf.current = ''
         if (code.length >= 6) {
           e.preventDefault()
+          // The scanner also typed the digits into whatever input had focus: take them back out
+          // (through the native setter + input event so React state follows).
+          const el = e.target as HTMLElement | null
+          if (el instanceof HTMLInputElement && el.value.endsWith(code)) {
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+            setter?.call(el, el.value.slice(0, -code.length))
+            el.dispatchEvent(new Event('input', { bubbles: true }))
+          }
           cb.current(code)
         }
         return
