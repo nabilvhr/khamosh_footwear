@@ -87,7 +87,7 @@ export function ArticlesPage() {
 
   return (
     <div>
-      <PageTitle actions={canEdit && <Button onClick={startNew}>+ New article</Button>}>Articles</PageTitle>
+      <PageTitle crumbs={[{ label: 'Inventory' }, { label: 'Articles' }]} actions={canEdit && <Button onClick={startNew}>+ New article</Button>}>Articles</PageTitle>
 
       {draft && (
         <Card className="mb-6">
@@ -173,10 +173,10 @@ export function ArticlesPage() {
             <Card key={a.id}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-xl font-bold">
+                  <div className="text-base font-bold">
                     {a.article_no} <span className="font-normal">{a.name}</span>
                   </div>
-                  <div className="text-stone-600">
+                  <div className="text-slate-600">
                     {a.brand} · {a.category} · {a.footwear_type} · HSN {a.hsn_code} · MRP {money(a.mrp)}
                     {a.cost_price != null && hasRole(profile, 'owner', 'store_manager', 'warehouse') && <> · Cost {money(a.cost_price)}</>}
                   </div>
@@ -200,7 +200,7 @@ export function ArticlesPage() {
               {openId === a.id && <SkuList articleId={a.id} />}
             </Card>
           ))}
-          {data?.length === 0 && <div className="py-8 text-center text-stone-500">No articles yet.</div>}
+          {data?.length === 0 && <div className="py-8 text-center text-slate-500">No articles yet.</div>}
         </div>
       )}
     </div>
@@ -220,7 +220,7 @@ function SkuList({ articleId }: { articleId: string }) {
   return (
     <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
       {data.map((s) => (
-        <div key={s.id} className="rounded-xl border border-stone-200 p-2 text-center">
+        <div key={s.id} className="rounded border border-slate-200 p-2 text-center">
           <div className="text-sm font-semibold">
             {s.colour} · {s.size}
           </div>

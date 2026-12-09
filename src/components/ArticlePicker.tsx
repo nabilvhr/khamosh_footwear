@@ -44,20 +44,20 @@ export function ArticlePicker({ onPick, excludeIds = [] }: { onPick: (p: PickedA
     <div className="relative">
       <Input placeholder="Type an article number or name to add it" value={q} onChange={(e) => setQ(e.target.value)} />
       {q && data && data.length > 0 && (
-        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
+        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded border border-slate-200 bg-white shadow-lg">
           {data
             .filter((a) => !excludeIds.includes(a.id))
             .map((a) => (
               <button
                 key={a.id}
                 type="button"
-                className="block w-full border-b border-stone-100 px-4 py-3 text-left hover:bg-emerald-50"
+                className="block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-blue-50"
                 onClick={async () => {
                   onPick(await loadArticle(a.id))
                   setQ('')
                 }}
               >
-                <span className="font-semibold">{a.article_no}</span> {a.name} <span className="text-stone-500">{a.brand}</span>
+                <span className="font-semibold">{a.article_no}</span> {a.name} <span className="text-slate-500">{a.brand}</span>
               </button>
             ))}
         </div>

@@ -14,6 +14,7 @@ import { ReceivePage } from './pages/Receive'
 import { OpeningStockPage } from './pages/OpeningStock'
 import { TransfersPage } from './pages/Transfers'
 import { UsersPage } from './pages/Users'
+import { LabelsPage } from './pages/Labels'
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: 1 } } })
 
@@ -37,6 +38,7 @@ function Gate() {
         <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
         <Route path="/purchase-orders/new" element={<NewPurchaseOrder />} />
         <Route path="/purchase-orders/:id" element={<PurchaseOrderDetail />} />
+        <Route path="/labels" element={<LabelsPage />} />
         <Route path="/receive" element={<ReceivePage />} />
         <Route path="/receive/:poId" element={<ReceivePage />} />
         <Route path="/opening-stock" element={<OpeningStockPage />} />

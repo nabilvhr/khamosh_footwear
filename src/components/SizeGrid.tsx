@@ -28,7 +28,7 @@ export function SizeGrid({
   return (
     <table className="w-full border-collapse text-center">
       <thead>
-        <tr className="text-sm text-stone-500">
+        <tr className="text-sm text-slate-500">
           <th className="py-1 text-left">Colour</th>
           {sizes.map((sz) => (
             <th key={sz} className="py-1">
@@ -40,15 +40,15 @@ export function SizeGrid({
       </thead>
       <tbody>
         {colours.map((c) => (
-          <tr key={c} className="border-t border-stone-100">
+          <tr key={c} className="border-t border-slate-100">
             <td className="py-1 text-left font-semibold">{c}</td>
             {sizes.map((sz) => {
               const s = bySize(c, sz)
-              if (!s) return <td key={sz} className="text-stone-300">—</td>
+              if (!s) return <td key={sz} className="text-slate-300">—</td>
               return (
                 <td key={sz} className="p-1">
                   {readOnly ? (
-                    <span className="text-lg font-semibold">{qty[s.id] || 0}</span>
+                    <span className="text-sm font-semibold">{qty[s.id] || 0}</span>
                   ) : (
                     <input
                       type="number"
@@ -57,20 +57,20 @@ export function SizeGrid({
                       value={qty[s.id] || ''}
                       onChange={(e) => onChange?.(s.id, Math.max(0, Number(e.target.value) || 0))}
                       onFocus={(e) => e.target.select()}
-                      className="h-12 w-16 rounded-lg border-2 border-stone-300 text-center text-lg font-semibold focus:border-emerald-600 focus:outline-none"
+                      className="h-8 w-14 rounded border border-slate-300 text-center text-sm font-semibold focus:border-blue-600 focus:outline-none"
                     />
                   )}
-                  {extra && <div className="text-xs text-stone-500">{extra[s.id] ?? 0} in stock</div>}
+                  {extra && <div className="text-xs text-slate-500">{extra[s.id] ?? 0} in stock</div>}
                 </td>
               )
             })}
             <td className="font-bold">{rowTotal(c)}</td>
           </tr>
         ))}
-        <tr className="border-t-2 border-stone-300">
+        <tr className="border-t-2 border-slate-300">
           <td className="py-2 text-left font-bold">Total pairs</td>
           <td colSpan={sizes.length}></td>
-          <td className="text-xl font-bold">{total}</td>
+          <td className="text-base font-bold">{total}</td>
         </tr>
       </tbody>
     </table>

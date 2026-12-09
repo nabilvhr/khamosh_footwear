@@ -60,7 +60,7 @@ export function OpeningStockPage() {
 
   return (
     <div>
-      <PageTitle>Opening stock</PageTitle>
+      <PageTitle crumbs={[{ label: 'Inventory' }, { label: 'Opening stock' }]}>Opening stock</PageTitle>
       <Card className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Location where this stock is">
           <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
@@ -73,9 +73,9 @@ export function OpeningStockPage() {
           </Select>
         </Field>
         <div>
-          <div className="text-sm text-stone-500">Scan each labelled box, or add an article and type the counts</div>
+          <div className="text-sm text-slate-500">Scan each labelled box, or add an article and type the counts</div>
           <div className="text-4xl font-bold">{total} pairs</div>
-          {last && <div className="text-stone-600">{last}</div>}
+          {last && <div className="text-slate-600">{last}</div>}
         </div>
       </Card>
 
@@ -85,7 +85,7 @@ export function OpeningStockPage() {
 
       {picked.map((p) => (
         <Card key={p.article.id} className="mb-4">
-          <div className="mb-2 text-xl font-bold">
+          <div className="mb-2 text-base font-bold">
             {p.article.article_no} <span className="font-normal">{p.article.name}</span>
           </div>
           <SizeGrid skus={p.skus} sizes={p.sizeSet.sizes} qty={qty} onChange={(id, n) => setQty({ ...qty, [id]: n })} />

@@ -41,7 +41,7 @@ export function SuppliersPage() {
 
   return (
     <div>
-      <PageTitle actions={<Button onClick={() => setEditing({ ...empty })}>+ New supplier</Button>}>Suppliers</PageTitle>
+      <PageTitle crumbs={[{ label: 'Purchase' }, { label: 'Suppliers' }]} actions={<Button onClick={() => setEditing({ ...empty })}>+ New supplier</Button>}>Suppliers</PageTitle>
 
       {editing && (
         <Card className="mb-6">
@@ -89,8 +89,8 @@ export function SuppliersPage() {
         <Spinner />
       ) : (
         <Card>
-          <table className="w-full text-left">
-            <thead className="text-sm text-stone-500">
+          <table className="erp">
+            <thead>
               <tr>
                 <th className="py-2">Name</th>
                 <th>GSTIN</th>
@@ -101,7 +101,7 @@ export function SuppliersPage() {
             </thead>
             <tbody>
               {data?.map((s) => (
-                <tr key={s.id} className="border-t border-stone-100">
+                <tr key={s.id}>
                   <td className="py-3 font-medium">{s.name}</td>
                   <td className="font-mono text-sm">{s.gstin}</td>
                   <td>{s.phone}</td>
@@ -115,7 +115,7 @@ export function SuppliersPage() {
               ))}
               {data?.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-stone-500">
+                  <td colSpan={5} className="py-6 text-center text-slate-500">
                     No suppliers yet.
                   </td>
                 </tr>

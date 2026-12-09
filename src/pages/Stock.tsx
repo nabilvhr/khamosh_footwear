@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuth, hasRole } from '../lib/auth'
@@ -13,7 +14,11 @@ export function StockPage() {
   const seesAll = hasRole(profile, 'owner', 'store_manager')
   const { data: locations } = useLocations()
   const [locationId, setLocationId] = useState(seesAll ? '' : profile?.location_id ?? '')
-  const [search, setSearch] = useState('')
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(params.get('q') ?? '')
+  useEffect(() => {
+    if (params.get('q') != null) setSearch(params.get('q')!)
+  }, [params])
   const [scanMsg, setScanMsg] = useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
@@ -67,7 +72,7 @@ export function StockPage() {
 
   return (
     <div>
-      <PageTitle>Stock</PageTitle>
+      <PageTitle crumbs={[{ label: 'Inventory' }, { label: 'Stock' }]}>Stock</PageTitle>
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         <Input placeholder="Search or scan a box" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={locationId} onChange={(e) => setLocationId(e.target.value)} disabled={!seesAll}>
@@ -78,9 +83,9 @@ export function StockPage() {
             </option>
           ))}
         </Select>
-        <div className="flex items-center text-lg">
+        <div className="flex items-center text-sm">
           <span className="font-bold">{totalPairs.toLocaleString('en-IN')} pairs</span>
-          {hasRole(profile, 'owner', 'store_manager', 'warehouse') && totalValue > 0 && <span className="ml-3 text-stone-500">at cost {money(totalValue)}</span>}
+          {hasRole(profile, 'owner', 'store_manager', 'warehouse') && totalValue > 0 && <span className="ml-3 text-slate-500">at cost {money(totalValue)}</span>}
         </div>
       </div>
       {scanMsg && (
@@ -95,16 +100,16 @@ export function StockPage() {
           {grouped.map((g) => (
             <Card key={g.head.article_id}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <div className="text-xl font-bold">
+                <div className="text-base font-bold">
                   {g.head.article_no} <span className="font-normal">{g.head.article_name}</span>
-                  <span className="ml-2 text-base font-normal text-stone-500">
+                  <span className="ml-2 text-xs font-normal text-slate-500">
                     {g.head.brand} · MRP {money(g.head.mrp)}
                   </span>
                 </div>
-                <div className="text-lg font-semibold">{g.total} pairs</div>
+                <div className="text-sm font-semibold">{g.total} pairs</div>
               </div>
               <table className="text-center">
-                <thead className="text-sm text-stone-500">
+                <thead className="text-sm text-slate-500">
                   <tr>
                     <th className="pr-4 text-left">Colour</th>
                     {g.sizes.map((s) => (
@@ -121,7 +126,7 @@ export function StockPage() {
                       {g.sizes.map((s) => {
                         const n = g.qty.get(`${c}|${s}`) || 0
                         return (
-                          <td key={s} className={`py-1 text-lg ${n === 0 ? 'text-stone-300' : n <= 1 ? 'font-bold text-amber-700' : 'font-semibold'}`}>
+                          <td key={s} className={`py-1 text-sm ${n === 0 ? 'text-slate-300' : n <= 1 ? 'font-bold text-amber-700' : 'font-semibold'}`}>
                             {n}
                           </td>
                         )
@@ -132,7 +137,7 @@ export function StockPage() {
               </table>
             </Card>
           ))}
-          {grouped.length === 0 && <div className="py-8 text-center text-stone-500">No stock here yet.</div>}
+          {grouped.length === 0 && <div className="py-8 text-center text-slate-500">No stock here yet.</div>}
         </div>
       )}
     </div>

@@ -35,10 +35,10 @@ export function Login() {
   const firstRun = hasOwner === false
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
       <Card className="w-full max-w-md">
-        <h1 className="mb-1 text-3xl font-bold">Khamosh Footwear</h1>
-        <p className="mb-6 text-stone-500">{firstRun ? 'No accounts yet. Create the owner account.' : 'Sign in to continue'}</p>
+        <h1 className="mb-1 text-lg font-semibold">Khamosh Footwear</h1>
+        <p className="mb-5 text-sm text-slate-500">{firstRun ? 'No accounts yet. Create the owner account.' : 'Sign in to continue'}</p>
         <form onSubmit={submit} className="space-y-4">
           {firstRun && (
             <Field label="Your name">

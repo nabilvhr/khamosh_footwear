@@ -71,7 +71,7 @@ export function UsersPage() {
 
   return (
     <div>
-      <PageTitle actions={<Button onClick={() => setAdding(!adding)}>+ Add user</Button>}>Users</PageTitle>
+      <PageTitle crumbs={[{ label: 'Administration' }, { label: 'Users' }]} actions={<Button onClick={() => setAdding(!adding)}>+ Add user</Button>}>Users</PageTitle>
 
       {adding && (
         <Card className="mb-4">
@@ -126,8 +126,8 @@ export function UsersPage() {
         <Spinner />
       ) : (
         <Card>
-          <table className="w-full text-left">
-            <thead className="text-sm text-stone-500">
+          <table className="erp">
+            <thead>
               <tr>
                 <th className="py-2">Name</th>
                 <th>Email</th>
@@ -138,7 +138,7 @@ export function UsersPage() {
             </thead>
             <tbody>
               {data?.map((p) => (
-                <tr key={p.id} className="border-t border-stone-100">
+                <tr key={p.id}>
                   <td className="py-2 font-medium">{p.full_name}</td>
                   <td className="text-sm">{p.email}</td>
                   <td>

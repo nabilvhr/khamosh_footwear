@@ -39,13 +39,13 @@ export function TransfersPage() {
 
   return (
     <div>
-      <PageTitle actions={canSend && <Button onClick={() => setMode('send')}>+ Send stock</Button>}>Transfers</PageTitle>
+      <PageTitle crumbs={[{ label: 'Inventory' }, { label: 'Transfers' }]} actions={canSend && <Button onClick={() => setMode('send')}>+ Send stock</Button>}>Transfers</PageTitle>
       {isLoading ? (
         <Spinner />
       ) : (
         <Card>
-          <table className="w-full text-left">
-            <thead className="text-sm text-stone-500">
+          <table className="erp">
+            <thead>
               <tr>
                 <th className="py-2">Transfer</th>
                 <th>From → To</th>
@@ -60,8 +60,8 @@ export function TransfersPage() {
                 const sent = t.stock_transfer_lines.reduce((n, l) => n + l.qty_sent, 0)
                 const canReceive = t.status === 'in_transit' && (hasRole(profile, 'owner', 'store_manager') || profile?.location_id === t.to_location_id)
                 return (
-                  <tr key={t.id} className="border-t border-stone-100">
-                    <td className="py-3 font-mono font-semibold">{t.transfer_no}</td>
+                  <tr key={t.id}>
+                    <td className="py-2 font-mono font-semibold">{t.transfer_no}</td>
                     <td>
                       {t.from_loc?.name} → {t.to_loc?.name}
                     </td>
@@ -83,7 +83,7 @@ export function TransfersPage() {
               })}
               {data?.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-stone-500">
+                  <td colSpan={6} className="py-6 text-center text-slate-500">
                     No transfers yet.
                   </td>
                 </tr>
@@ -92,7 +92,7 @@ export function TransfersPage() {
           </table>
         </Card>
       )}
-      <div className="mt-2 text-sm text-stone-500">Locations: {locations?.map((l) => l.name).join(', ')}</div>
+      <div className="mt-2 text-sm text-slate-500">Locations: {locations?.map((l) => l.name).join(', ')}</div>
     </div>
   )
 }
@@ -104,8 +104,8 @@ interface ScanLine {
 
 function ScanList({ lines, onQty }: { lines: Record<string, ScanLine>; onQty: (id: string, n: number) => void }) {
   return (
-    <table className="w-full text-left">
-      <thead className="text-sm text-stone-500">
+    <table className="erp">
+      <thead>
         <tr>
           <th className="py-2">Article</th>
           <th>Colour</th>
@@ -115,7 +115,7 @@ function ScanList({ lines, onQty }: { lines: Record<string, ScanLine>; onQty: (i
       </thead>
       <tbody>
         {Object.values(lines).map((l) => (
-          <tr key={l.sku.sku_id} className="border-t border-stone-100">
+          <tr key={l.sku.sku_id} className="border-t border-slate-100">
             <td className="py-2">
               <span className="font-semibold">{l.sku.article_no}</span> {l.sku.article_name}
             </td>
@@ -128,7 +128,7 @@ function ScanList({ lines, onQty }: { lines: Record<string, ScanLine>; onQty: (i
                 value={l.qty}
                 onChange={(e) => onQty(l.sku.sku_id, Number(e.target.value) || 0)}
                 onFocus={(e) => e.target.select()}
-                className="h-11 w-20 rounded-lg border-2 border-stone-300 text-center text-lg font-semibold"
+                className="h-8 w-16 rounded border border-slate-300 text-center text-sm font-semibold"
               />
             </td>
           </tr>
@@ -191,7 +191,7 @@ function SendTransfer({ onDone }: { onDone: () => void }) {
 
   return (
     <div>
-      <PageTitle>Send stock</PageTitle>
+      <PageTitle crumbs={[{ label: 'Inventory' }, { label: 'Transfers', to: '/transfers' }, { label: 'Send stock' }]}>Send stock</PageTitle>
       <Card className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Field label="From">
           <Select value={effectiveFrom} onChange={(e) => setFrom(e.target.value)}>
@@ -215,9 +215,9 @@ function SendTransfer({ onDone }: { onDone: () => void }) {
           </Select>
         </Field>
         <div>
-          <div className="text-sm text-stone-500">Scan each box going out</div>
+          <div className="text-sm text-slate-500">Scan each box going out</div>
           <div className="text-4xl font-bold">{total} pairs</div>
-          {last && <div className="text-stone-600">{last}</div>}
+          {last && <div className="text-slate-600">{last}</div>}
         </div>
       </Card>
       <Card className="mb-4">
@@ -303,18 +303,18 @@ function ReceiveTransfer({ transfer, onDone }: { transfer: TransferFull; onDone:
   return (
     <div>
       <PageTitle>
-        Receive {transfer.transfer_no} <span className="text-xl font-normal text-stone-500">into {transfer.to_loc?.name}</span>
+        Receive {transfer.transfer_no} <span className="text-xs font-normal text-slate-500">into {transfer.to_loc?.name}</span>
       </PageTitle>
       <Card className="mb-4">
-        <div className="text-sm text-stone-500">Scan each box as it arrives</div>
-        <div className="text-5xl font-bold">
-          {received} <span className="text-2xl font-normal text-stone-500">of {sent} pairs</span>
+        <div className="text-sm text-slate-500">Scan each box as it arrives</div>
+        <div className="text-base font-bold">
+          {received} <span className="text-xs font-normal text-slate-500">of {sent} pairs</span>
         </div>
-        {last && <div className="mt-1 text-lg">{last}</div>}
+        {last && <div className="mt-1 text-sm">{last}</div>}
       </Card>
       <Card>
-        <table className="w-full text-left">
-          <thead className="text-sm text-stone-500">
+        <table className="erp">
+          <thead>
             <tr>
               <th className="py-2">Article</th>
               <th>Colour</th>
@@ -327,7 +327,7 @@ function ReceiveTransfer({ transfer, onDone }: { transfer: TransferFull; onDone:
             {transfer.stock_transfer_lines.map((l) => {
               const n = got[l.sku_id] || 0
               return (
-                <tr key={l.id} className={`border-t border-stone-100 ${n === l.qty_sent ? 'bg-emerald-50' : n > l.qty_sent ? 'bg-red-50' : ''}`}>
+                <tr key={l.id} className={`border-t border-slate-100 ${n === l.qty_sent ? 'bg-green-50' : n > l.qty_sent ? 'bg-red-50' : ''}`}>
                   <td className="py-2">
                     <span className="font-semibold">{l.skus.articles.article_no}</span> {l.skus.articles.name}
                   </td>
@@ -341,21 +341,21 @@ function ReceiveTransfer({ transfer, onDone }: { transfer: TransferFull; onDone:
                       value={n}
                       onChange={(e) => setGot({ ...got, [l.sku_id]: Number(e.target.value) || 0 })}
                       onFocus={(e) => e.target.select()}
-                      className="h-11 w-20 rounded-lg border-2 border-stone-300 text-center text-lg font-semibold"
+                      className="h-8 w-16 rounded border border-slate-300 text-center text-sm font-semibold"
                     />
                   </td>
                 </tr>
               )
             })}
             {Object.values(extra).map((l) => (
-              <tr key={l.sku.sku_id} className="border-t border-stone-100 bg-red-50">
+              <tr key={l.sku.sku_id} className="border-t border-slate-100 bg-red-50">
                 <td className="py-2">
                   <span className="font-semibold">{l.sku.article_no}</span> {l.sku.article_name} <span className="text-sm text-red-700">not on transfer</span>
                 </td>
                 <td>{l.sku.colour}</td>
                 <td>{l.sku.size}</td>
                 <td className="text-right">0</td>
-                <td className="text-right text-lg font-semibold">{l.qty}</td>
+                <td className="text-right text-sm font-semibold">{l.qty}</td>
               </tr>
             ))}
           </tbody>
